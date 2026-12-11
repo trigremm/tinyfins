@@ -14,4 +14,4 @@ help:
 
 run:
 	@echo "Аквариум: http://localhost:$(PORT)  (Ctrl+C — остановить)"
-	python3 -m http.server $(PORT)
+	python3 serve.py $(PORT)

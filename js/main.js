@@ -34,6 +34,7 @@ function resize() {
 
 resize();
 window.addEventListener('resize', resize);
+if (DEBUG) window.tinyfins = aquarium; // для проверки из консоли
 
 const panel = initPanel({ aquarium });
 const input = initInput({
