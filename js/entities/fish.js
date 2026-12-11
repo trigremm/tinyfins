@@ -5,7 +5,7 @@ import { SPECIES, CONFIG } from '../config.js';
 
 const F = CONFIG.fish;
 
-export const STATE = { WANDER: 0, SEEK: 1, DART: 2, LEAVING: 3 };
+export const STATE = { WANDER: 0, SEEK: 1, DART: 2, LEAVING: 3, FLEE: 4 };
 
 export class Fish {
   constructor(x, y, speciesIndex, opts = {}) {
@@ -26,6 +26,10 @@ export class Fish {
     this.pushX = 0;
     this.pushY = 0;
     this.happy = 0; // радостное виляние после еды
+    this.dead = false; // съедена акулой
+    this.meals = 0;    // сколько корма съела
+    this.full = false; // наелась: корм больше не интересен
+    this.threat = null;
     this.age = 0;
   }
 
@@ -42,8 +46,15 @@ export class Fish {
     } else if (this.state === STATE.LEAVING) {
       this.thetaTarget = this.x < w / 2 ? Math.PI : 0;
       this.speed = lerp(this.speed, this.cruise * 1.4, 1 - Math.exp(-2 * dt));
+    } else if (world.sharks.length && (this.threat = world.nearestShark(this.x, this.y, F.fleeRadius))) {
+      // акула рядом: удираем от неё, корм подождёт
+      this.state = STATE.FLEE;
+      this.thetaTarget = Math.atan2(this.y - this.threat.y, this.x - this.threat.x);
+      this.speed = lerp(this.speed, this.cruise * F.fleeBoost, 1 - Math.exp(-4 * dt));
+      this.retarget = 0;
     } else {
-      const food = world.nearestFood(this.x, this.y, F.senseRadius);
+      // сытая рыба корм не замечает — он достаётся остальным
+      const food = this.full ? null : world.nearestFood(this.x, this.y, F.senseRadius);
       if (food) {
         this.state = STATE.SEEK;
         this.thetaTarget = Math.atan2(food.y - this.y, food.x - this.x);
@@ -51,6 +62,8 @@ export class Fish {
         const eatR = F.eatRadius + this.len * 0.18;
         if (dist2(this.x, this.y, food.x, food.y) < eatR * eatR) {
           world.eatFood(food, this);
+          this.meals += 1;
+          if (this.meals >= F.maxMeals) this.full = true;
           this.happy = 0.7;
           this.state = STATE.WANDER;
           this.retarget = 0;
@@ -85,7 +98,7 @@ export class Fish {
       }
     }
 
-    const tr = this.state === STATE.SEEK ? F.seekTurnRate
+    const tr = this.state === STATE.SEEK || this.state === STATE.FLEE ? F.seekTurnRate
       : this.state === STATE.DART ? F.turnRate * 2 : F.turnRate;
     this.theta += clamp(angleDiff(this.thetaTarget, this.theta), -tr * dt, tr * dt);
 

@@ -68,7 +68,8 @@ export function initInput({ canvas, onAction, onParentRequest, isPanelOpen, clos
     }
 
     const k = e.key;
-    if (k === ' ' || k === 'Enter') onAction({ type: 'feed' });
+    if (k === ' ') onAction({ type: 'shark' });
+    else if (k === 'Enter') onAction({ type: 'feed' });
     else if (k.startsWith('Arrow')) onAction({ type: 'current', dir: k });
     else if (/^[0-9]$/.test(k)) onAction({ type: 'digit', d: Number(k) });
     else if (k.length === 1 && /\p{L}/u.test(k)) {

@@ -179,3 +179,59 @@ export function gulp() {
   o.stop(t0 + 0.15);
   countVoice(o);
 }
+
+// Акула схватила рыбу: низкий «ам» + щелчок.
+export function chomp() {
+  if (!ready()) return;
+  const t0 = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(190, t0);
+  o.frequency.exponentialRampToValueAtTime(60, t0 + 0.16);
+  o.connect(envGain(t0, 0.26, 0.2));
+  o.start(t0);
+  o.stop(t0 + 0.24);
+  countVoice(o);
+}
+
+// Акула заплывает: глухой нисходящий гул.
+export function sharkIn() {
+  if (!ready()) return;
+  const t0 = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(150, t0);
+  o.frequency.exponentialRampToValueAtTime(75, t0 + 0.45);
+  o.connect(envGain(t0, 0.2, 0.5, 0.05));
+  o.start(t0);
+  o.stop(t0 + 0.55);
+  countVoice(o);
+}
+
+// Песня кита: два медленных скользящих тона.
+export function whaleSong() {
+  if (!ready()) return;
+  const t0 = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(220, t0);
+  o.frequency.exponentialRampToValueAtTime(420, t0 + 0.7);
+  o.frequency.exponentialRampToValueAtTime(260, t0 + 1.5);
+  o.connect(envGain(t0, 0.16, 1.7, 0.25));
+  o.start(t0);
+  o.stop(t0 + 1.8);
+  countVoice(o);
+}
+
+// Сонар подводной лодки: чистый «пинь» с долгим хвостом.
+export function sonar() {
+  if (!ready()) return;
+  const t0 = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(990, t0);
+  o.connect(envGain(t0, 0.12, 0.9, 0.01));
+  o.start(t0);
+  o.stop(t0 + 1);
+  countVoice(o);
+}
