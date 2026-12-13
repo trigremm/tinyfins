@@ -223,6 +223,37 @@ export function whaleSong() {
   countVoice(o);
 }
 
+// Черепаха приплыла: два мягких низких «бум-бум».
+export function turtleHum() {
+  if (!ready()) return;
+  const t0 = ctx.currentTime;
+  for (const [dt, f] of [[0, 130], [0.28, 98]]) {
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f, t0 + dt);
+    o.frequency.exponentialRampToValueAtTime(f * 0.8, t0 + dt + 0.3);
+    o.connect(envGain(t0 + dt, 0.2, 0.4, 0.03));
+    o.start(t0 + dt);
+    o.stop(t0 + dt + 0.45);
+    countVoice(o);
+  }
+}
+
+// Морской конёк кувыркнулся: короткая трель вверх.
+export function trill() {
+  if (!ready()) return;
+  const t0 = ctx.currentTime;
+  [660, 880, 1175].forEach((f, i) => {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, t0 + i * 0.07);
+    o.connect(envGain(t0 + i * 0.07, 0.1, 0.14));
+    o.start(t0 + i * 0.07);
+    o.stop(t0 + i * 0.07 + 0.16);
+    countVoice(o);
+  });
+}
+
 // Сонар подводной лодки: чистый «пинь» с долгим хвостом.
 export function sonar() {
   if (!ready()) return;

@@ -1,6 +1,6 @@
 // Мир аквариума: состояние сущностей, капы, диспетчер реакций на ввод.
 import { CONFIG, SPECIES } from './config.js';
-import { rand, randInt, clamp, dist2, sweep } from './utils.js';
+import { rand, randInt, pick, clamp, dist2, sweep } from './utils.js';
 import { Fish, STATE } from './entities/fish.js';
 import { Bubble } from './entities/bubble.js';
 import { Food } from './entities/food.js';
@@ -11,6 +11,8 @@ import { Shark } from './entities/shark.js';
 import { Whale } from './entities/whale.js';
 import { Submarine } from './entities/submarine.js';
 import { Octopus, Ink } from './entities/octopus.js';
+import { Turtle } from './entities/turtle.js';
+import { Seahorse } from './entities/seahorse.js';
 import * as audio from './audio.js';
 import { motionReduced } from './settings.js';
 
@@ -20,6 +22,7 @@ const VISITORS = {
   whale: { make: Whale, sound: audio.whaleSong, yPad: 0.2 },
   submarine: { make: Submarine, sound: audio.sonar, yPad: 0.4 },
   octopus: { make: Octopus, sound: audio.blub, yPad: 1.1 },
+  turtle: { make: Turtle, sound: audio.turtleHum, yPad: 0.35 },
 };
 
 export class Aquarium {
@@ -35,10 +38,12 @@ export class Aquarium {
     this.ripples = [];
     this.plants = [];
     this.crab = null;
+    this.seahorses = [];
     this.emitters = [];
     this.ms = 1; // множитель движения (reduced motion)
     this.resize(w, h);
     this.populate();
+    this.addSeahorses();
   }
 
   resize(w, h) {
@@ -50,6 +55,7 @@ export class Aquarium {
       f.x = clamp(f.x, 10, w - 10);
       f.y = clamp(f.y, CONFIG.waterTop, this.sandY - 10);
     }
+    for (const s of this.seahorses) s.relocate(this);
   }
 
   decorate() {
@@ -85,6 +91,27 @@ export class Aquarium {
     }
   }
 
+  // Коньки — постоянные жители: появляются сразу, каждый у своей водоросли.
+  addSeahorses() {
+    const C = CONFIG.seahorse;
+    const size = clamp(this.w * C.size[0], C.size[1], C.size[2]);
+    this.seahorses = [];
+    for (let i = 0; i < C.count; i++) {
+      const p = this.seahorseSpot(size, this.plants[(i * 2) % this.plants.length]);
+      this.seahorses.push(new Seahorse(p.x, p.y, size * rand(0.85, 1.1), i));
+    }
+  }
+
+  // точка у водоросли, где коньку удобно висеть
+  seahorseSpot(size, plant = pick(this.plants)) {
+    const top = CONFIG.waterTop + size * 0.6;
+    const bottom = this.sandY - size * 0.7;
+    return {
+      x: clamp(plant.x + rand(-70, 70), size * 0.4, this.w - size * 0.4),
+      y: rand(Math.max(top, bottom - size * 2.6), Math.max(top, bottom)),
+    };
+  }
+
   reset() {
     this.sharks = [];
     this.visitors = [];
@@ -95,6 +122,7 @@ export class Aquarium {
     this.ripples = [];
     this.decorate();
     this.populate();
+    this.addSeahorses();
   }
 
   update(dt, t) {
@@ -145,12 +173,14 @@ export class Aquarium {
     sweep(this.ripples, (r) => r.dead);
 
     this.crab.update(dt, this.ms);
+    for (const s of this.seahorses) s.update(dt, t, this);
   }
 
   draw(ctx, t) {
     for (const p of this.plants) p.draw(ctx, t, this.ms);
     this.crab.draw(ctx);
     for (const v of this.visitors) if (v.back) v.draw(ctx, t); // позади рыб
+    for (const s of this.seahorses) s.draw(ctx, t);
     for (const fd of this.food) fd.draw(ctx);
     for (const f of this.fish) f.draw(ctx, t);
     for (const v of this.visitors) if (!v.back) v.draw(ctx, t);
@@ -288,6 +318,24 @@ export class Aquarium {
       if (v.kind === 'octopus' && dist2(x, y, v.x, v.y) < CONFIG.octopus.inkRadius ** 2) {
         v.squirt(this);
         audio.swoosh();
+        return;
+      }
+    }
+
+    // конёк рядом — кувыркается
+    for (const s of this.seahorses) {
+      if (dist2(x, y, s.x, s.y) < CONFIG.seahorse.tapRadius ** 2) {
+        s.tickle(this, !motionReduced());
+        audio.trill();
+        return;
+      }
+    }
+
+    // тап по черепахе — она радостно гребёт быстрее
+    for (const v of this.visitors) {
+      if (v.kind === 'turtle' && dist2(x, y, v.x, v.y) < (v.len * CONFIG.turtle.tapRadius) ** 2) {
+        v.tickle(this);
+        audio.turtleHum();
         return;
       }
     }
