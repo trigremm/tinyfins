@@ -1,0 +1,14 @@
+# tinyfins на бастионе: Caddy отдаёт статику из /var/www/tinyfins.
+# Файлы туда кладёт `make deploy-bastion`, этот конфиг — `make deploy-bastion-caddy`.
+tinyfins.asmo.su {
+	root * /var/www/tinyfins
+	encode gzip
+	# no-cache = «всегда сверяй ETag»: после деплоя никто не застрянет на старых JS-модулях
+	header Cache-Control "no-cache"
+	file_server
+}
+
+# Любой другой Host (в том числе голый IP) — 404.
+:80 {
+	respond 404
+}
