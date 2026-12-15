@@ -23,7 +23,44 @@ PORT=9000 make run
 обязателен. Чтобы открыть с телефона или планшета, зайдите на
 `http://<IP-компьютера>:8000` из той же сети.
 
-## Деплой (docker + traefik)
+## Деплой
+
+### Продакшен: бастион + Caddy
+
+Сайт живёт на https://tinyfins.asmo.su. Сервер — ssh-хост `asmo-bastion`
+(1 CPU, 458 МБ памяти): Docker туда не ставили, статику отдаёт
+[Caddy](https://caddyserver.com) из `/var/www/tinyfins`. Сертификат
+Let's Encrypt Caddy получает и продлевает сам.
+
+```bash
+make deploy-bastion         # rsync index.html, css/, js/ на сервер
+make deploy-bastion-caddy   # только если менялся deploy/bastion/Caddyfile
+```
+
+Деплоится рабочая папка как есть, а не `origin/main`: перед `make deploy-bastion`
+проверьте `git status`. Какой коммит развёрнут, видно в
+`https://tinyfins.asmo.su/.deployed`.
+
+Подготовка нового сервера (один раз):
+
+1. DNS-запись `A tinyfins → IP сервера` в Cloudflare. **Сначала DNS, потом
+   Caddy**: с доменом в конфиге Caddy сразу просит сертификат, а Let's Encrypt
+   даёт только 5 неудачных проверок на имя в час.
+2. Caddy из [официального apt-репозитория](https://caddyserver.com/docs/install#debian-ubuntu-raspbian)
+   (в Ubuntu 24.04 лежит старый 2.6.2); открыть порты 80 и 443.
+3. `ssh <хост> mkdir -p /var/www/tinyfins`, затем `make deploy-bastion-caddy`
+   и `make deploy-bastion`.
+
+Cloudflare: запись может быть Proxied, режим SSL — Full (strict). Browser Cache
+TTL поставьте в «Respect Existing Headers», иначе Cloudflare заменит наш
+`Cache-Control: no-cache` на 4 часа, и после деплоя браузеры будут держать
+старые JS-модули.
+
+### Docker + traefik
+
+Вариант для сервера с hostwide [dc-traefik](https://github.com/trigremm/dc-traefik)
+(маршрутизация по docker-лейблам в сети `traefik-public`, TLS — Let's Encrypt)
+и для локальной проверки образа:
 
 ```bash
 make r     # build + stop + up: nginx-контейнер на 127.0.0.1:8140
@@ -31,8 +68,7 @@ make d     # deploy: git pull + пересборка
 make l     # логи
 ```
 
-**Продакшен** (сервер с hostwide [dc-traefik](https://github.com/trigremm/dc-traefik):
-маршрутизация по docker-лейблам в сети `traefik-public`, TLS — Let's Encrypt):
+На сервере с traefik:
 
 ```bash
 git clone git@github.com:trigremm/tinyfins.git && cd tinyfins
@@ -40,7 +76,7 @@ cp docker-compose.override.yaml.sample docker-compose.override.yaml
 make r
 ```
 
-Плюс DNS-запись `tinyfins.asmo.su` → IP сервера (Cloudflare).
+Плюс DNS-запись домена → IP сервера (Cloudflare).
 
 **Локально** порт `127.0.0.1:8140` уже проброшен. Маршрута `tinyfins.local`
 в `dc-traefik` сейчас нет: его динамическая конфигурация лежит в
