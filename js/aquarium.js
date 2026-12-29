@@ -13,6 +13,7 @@ import { Submarine } from './entities/submarine.js';
 import { Octopus, Ink } from './entities/octopus.js';
 import { Turtle } from './entities/turtle.js';
 import { Seahorse } from './entities/seahorse.js';
+import { Shoal } from './entities/shoal.js';
 import * as audio from './audio.js';
 import { motionReduced } from './settings.js';
 
@@ -44,7 +45,10 @@ export class Aquarium {
     this.resize(w, h);
     this.populate();
     this.addSeahorses();
+    this.addShoals();
   }
+
+  addShoals() { this.shoals = CONFIG.shoal.colors.map((c) => new Shoal(this, c)); }
 
   resize(w, h) {
     this.w = w;
@@ -123,6 +127,7 @@ export class Aquarium {
     this.decorate();
     this.populate();
     this.addSeahorses();
+    this.addShoals();
   }
 
   update(dt, t) {
@@ -136,6 +141,7 @@ export class Aquarium {
       }
     }
 
+    for (const s of this.shoals) s.update(dt, this);
     for (const f of this.fish) f.update(dt, this);
     sweep(this.fish, (f) => f.dead || f.gone(this.w));
 
@@ -178,6 +184,7 @@ export class Aquarium {
 
   draw(ctx, t) {
     for (const p of this.plants) p.draw(ctx, t, this.ms);
+    for (const s of this.shoals) s.draw(ctx); // мальки вдалеке, позади всех
     this.crab.draw(ctx);
     for (const v of this.visitors) if (v.back) v.draw(ctx, t); // позади рыб
     for (const s of this.seahorses) s.draw(ctx, t);
@@ -307,6 +314,7 @@ export class Aquarium {
 
   tap(x, y) {
     this.addRipple(x, y);
+    for (const s of this.shoals) s.scare(x, y);
     const n = randInt(3, 6);
     for (let i = 0; i < n; i++) {
       this.addBubble(x + rand(-14, 14), y + rand(-10, 10), rand(1.5, 4));

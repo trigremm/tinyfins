@@ -2,6 +2,7 @@
 import { settings } from './settings.js';
 import * as audio from './audio.js';
 import { Background } from './background.js';
+import { drawCaustics, drawSurface } from './water.js';
 import { Aquarium } from './aquarium.js';
 import { initInput } from './input.js';
 import { initPanel } from './panel.js';
@@ -77,8 +78,10 @@ function frame(now) {
   input.tick();
 
   background.blit(ctx, w, h);
+  drawCaustics(ctx, w, h, aquarium.sandY, t, aquarium.ms);
   background.drawRays(ctx, t, aquarium.ms);
   aquarium.draw(ctx, t);
+  drawSurface(ctx, w, t, aquarium.ms);
 
   if (DEBUG) {
     if (dt > 0) fps = fps * 0.95 + (1 / dt) * 0.05;
